@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片工具箱 · 本地处理不上传</title>
+<meta name="description" content="图片工具箱：压缩 / 尺寸 / 格式 / 水印 / 拼接 / 证件照 / 去水印，全部本地处理，图片不上传。">
+<meta name="theme-color" content="#16382b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='16' fill='%2316382b'/%3E%3Ccircle cx='24' cy='24' r='8' fill='%232e7d5b'/%3E%3Ccircle cx='44' cy='40' r='8' fill='%23d08536'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f5f4;
+  --card: #ffffff;
+  --line: #e6e9e7;
+  --line-soft: #edf0ed;
+  --ink: #18241e;
+  --ink-2: #3f4f46;
+  --ink-3: #5c6a62;
+  --muted: #8a938d;
+  --green: #1d4a37;
+  --green-deep: #16382b;
+  --green-bar: #2e7d5b;
+  --orange: #d08536;
+  --red: #cd4a55;
+  --radius: 14px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 14px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; }
+input, select { font-family: inherit; }
+
+/* 顶栏 */
+header {
+  background: var(--card); border-bottom: 1px solid var(--line);
+}
+.topbar {
+  max-width: 1180px; margin: 0 auto; padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand svg { width: 32px; height: 32px; flex: none; }
+.brand h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: .2px; }
+.brand p { margin: 0; font-size: 11.5px; color: var(--muted); }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #eaf1ec; color: var(--green); border-radius: 999px;
+  padding: 5px 13px; font-size: 12px; font-weight: 600;
+}
+.badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--green-bar); }
+.top-actions { font-size: 12px; color: var(--muted); }
+
+/* 主体 */
+main { max-width: 1180px; margin: 0 auto; padding: 20px 24px 42px; }
+
+/* 拖放区 */
+.drop {
+  border: 1.5px dashed #c7d3ca; background: #fafcfa; border-radius: var(--radius);
+  padding: 26px; text-align: center; color: var(--muted-2);
+  transition: border-color .15s, background .15s; cursor: pointer;
+}
+.drop:hover, .drop.over { border-color: var(--green-bar); background: #f3f8f3; }
+.drop .big { font-size: 34px; line-height: 1; }
+.drop b { color: var(--ink-2); font-size: 15px; }
+.drop small { display: block; font-size: 12px; margin-top: 4px; }
+.file-info { margin-top: 8px; font-size: 12.5px; color: var(--green); font-weight: 600; }
+
+/* 标签页 */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+.tab {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+  border-radius: 999px; padding: 7px 16px; font-size: 13px; font-weight: 600;
+}
+.tab.active { background: var(--green-deep); color: #eef4ef; border-color: var(--green-deep); }
+
+/* 面板 */
+.panel {
+  margin-top: 12px; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px 20px; box-shadow: 0 1px 2px rgba(20,40,30,.04);
+}
+.panel.hidden { display: none; }
+.panel h2 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+.panel .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.opts { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; }
+.opt { display: flex; flex-direction: column; gap: 5px; }
+.opt label { font-size: 12px; color: var(--muted-2); font-weight: 600; }
+.opt input[type=text], .opt input[type=number], .opt select {
+  border: 1px solid #d8ded9; border-radius: 8px; padding: 8px 11px; font-size: 13px; outline: none;
+  background: #fff; color: var(--ink);
+}
+.opt input:focus, .opt select:focus { border-color: var(--green-bar); box-shadow: 0 0 0 3px rgba(46,125,91,.12); }
+.opt input[type=range] { width: 180px; accent-color: var(--green-bar); }
+.opt input[type=color] { width: 46px; height: 34px; border: 1px solid #d8ded9; border-radius: 8px; padding: 2px; background: #fff; }
+.opt .val { font-size: 12px; color: var(--green); font-weight: 700; }
+.actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+  border-radius: 999px; padding: 9px 20px; font-size: 13.5px;
+}
+.btn:hover { background: #f3f6f3; }
+.btn-primary { background: var(--green-deep); color: #eef3ef; border-color: var(--green-deep); font-weight: 700; }
+.btn-primary:hover { background: #1d4a37; }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn-sm { padding: 5px 13px; font-size: 12.5px; border-radius: 8px; }
+
+/* 结果 */
+.results { margin-top: 18px; }
+.results.flash { border-radius: 12px; animation: itFlash 1.8s ease; }
+@keyframes itFlash {
+  0% { box-shadow: 0 0 0 3px rgba(46, 125, 91, .55); }
+  60% { box-shadow: 0 0 0 10px rgba(46, 125, 91, .15); }
+  100% { box-shadow: 0 0 0 10px rgba(46, 125, 91, 0); }
+}
+.results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.results-head b { font-size: 14px; }
+.results-head span { font-size: 12px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.item {
+  border: 1px solid var(--line-soft); border-radius: 12px; overflow: hidden; background: #fff;
+  display: flex; flex-direction: column;
+}
+.item .thumb {
+  height: 130px; background: #f2f4f2 repeating-conic-gradient(#eceeec 0 25%, #f7f8f7 0 50%) 0 0 / 16px 16px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.item .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.item .meta { padding: 8px 10px; font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.item .meta .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .meta .sizes { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+.item .dl { padding: 0 10px 10px; }
+.item .dl button { width: 100%; }
+.empty {
+  margin-top: 14px; border: 1px dashed #d8ded9; border-radius: 12px;
+  padding: 26px; text-align: center; color: var(--muted); font-size: 13px;
+}
+.note { margin-top: 22px; font-size: 12px; color: var(--muted); line-height: 1.8; }
+.note b { color: var(--ink-3); }
+
+/* toast */
+.toast {
+  position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%);
+  background: var(--green-deep); color: #eef4ef; font-size: 13px;
+  padding: 9px 18px; border-radius: 999px; box-shadow: 0 10px 30px rgba(10,25,18,.25);
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+@media (max-width: 700px) {
+  main, .topbar { padding-left: 14px; padding-right: 14px; }
+  .opt input[type=range] { width: 130px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="16" fill="#16382b"/>
+        <circle cx="24" cy="24" r="8" fill="#2e7d5b"/>
+        <circle cx="44" cy="40" r="8" fill="#d08536"/>
+      </svg>
+      <div>
+        <h1>图片工具箱</h1>
+        <p>压缩 · 尺寸 · 格式 · 水印 · 拼接</p>
+      </div>
+    </div>
+    <div class="badge"><i></i>全部本地处理，图片不会上传到任何服务器</div>
+    <div class="top-actions">拖入图片即可开始</div>
+  </div>
+</header>
+
+<main>
+  <div class="drop" id="drop">
+    <div class="big">🖼️</div>
+    <b>点击选择图片，或把图片拖到这里</b>
+    <small>支持 PNG / JPG / WebP / GIF（动图取首帧）· 可一次选多张</small>
+    <div class="file-info" id="fileInfo"></div>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="compress">批量压缩</button>
+    <button class="tab" data-tab="resize">尺寸调整</button>
+    <button class="tab" data-tab="convert">格式转换</button>
+    <button class="tab" data-tab="watermark">加水印</button>
+    <button class="tab" data-tab="splice">长图拼接</button>
+    <button class="tab" data-tab="idphoto">证件照</button>
+    <button class="tab" data-tab="dewatermark">去水印</button>
+  </div>
+
+  <!-- 批量压缩 -->
+  <section class="panel" id="panel-compress">
+    <h2>批量压缩</h2>
+    <div class="sub">按比例缩小图片体积，用于上传、发帖、发邮件。质量越低体积越小。</div>
+    <div class="opts">
+      <div class="opt"><label>质量 <span class="val" id="cmpQVal">82%</span></label><input type="range" id="cmpQ" min="30" max="100" value="82"></div>
+      <div class="opt"><label>最长边（像素）</label>
+        <select id="cmpMax">
+          <option value="0">保持原尺寸</option>
+          <option value="1920">1920</option>
+          <option value="1280" selected>1280</option>
+          <option value="1080">1080</option>
+          <option value="800">800</option>
+        </select>
+      </div>
+      <div class="opt"><label>输出格式</label>
+        <select id="cmpFmt"><option value="image/jpeg" selected>JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="cmpRun" disabled>开始压缩</button>
+      <button class="btn" id="cmpClear">清空图片</button>
+    </div>
+  </section>
+
+  <!-- 尺寸调整 -->
+  <section class="panel hidden" id="panel-resize">
+    <h2>尺寸调整</h2>
+    <div class="sub">按宽度等比缩放，或精确指定宽高（可裁切居中）。</div>
+    <div class="opts">
+      <div class="opt"><label>模式</label>
+        <select id="rsMode"><option value="fit" selected>按宽度等比缩放</option><option value="fixed">固定宽 × 高（居中裁切）</option></select>
+      </div>
+      <div class="opt"><label>宽度 <span class="val" id="rsWVal">800</span> px</label><input type="range" id="rsW" min="64" max="4096" value="800" step="8">
+      <div class="opt" id="rsHGroup" style="display:none"><label>高度 <span class="val" id="rsHVal">600</span> px</label><input type="range" id="rsH" min="64" max="4096" value="600" step="8"></div>
+      <div class="opt"><label>输出格式</label>
+        <select id="rsFmt"><option value="image/jpeg" selected>JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
+      </div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="rsRun" disabled>开始调整</button></div>
+  </section>
+
+  <!-- 格式转换 -->
+  <section class="panel hidden" id="panel-convert">
+    <h2>格式转换</h2>
+    <div class="sub">PNG ↔ JPG ↔ WebP 互转，PNG 可保留透明。</div>
+    <div class="opts">
+      <div class="opt"><label>目标格式</label>
+        <select id="cvFmt"><option value="image/jpeg">JPG</option><option value="image/png" selected>PNG</option><option value="image/webp">WebP</option></select>
+      </div>
+      <div class="opt"><label>JPG/WebP 质量 <span class="val" id="cvQVal">90%</span></label><input type="range" id="cvQ" min="30" max="100" value="90"></div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="cvRun" disabled>开始转换</button></div>
+  </section>
+
+  <!-- 加水印 -->
+  <section class="panel hidden" id="panel-watermark">
+    <h2>加水印</h2>
+    <div class="sub">文字或图片 Logo 水印，一键批量应用到所有图片。水印大小按图片宽度自动缩放。</div>
+    <div class="opts">
+      <div class="opt"><label>水印类型</label>
+        <select id="wmType"><option value="text" selected>文字水印</option><option value="logo">图片水印（Logo）</option></select>
+      </div>
+      <div class="opt" id="wmTextGroup"><label>水印文字</label><input type="text" id="wmText" value="© 我的作品 · 禁止转载" placeholder="输入水印文字"></div>
+      <div class="opt" id="wmLogoGroup" style="display:none"><label>Logo 图片</label>
+        <input type="file" id="wmLogo" accept="image/*" style="font-size:12px;max-width:180px;">
+        <span class="val" id="wmLogoName" style="font-size:11.5px;color:var(--green);font-weight:600"></span>
+      </div>
+      <div class="opt"><label>透明度 <span class="val" id="wmAVal">35%</span></label><input type="range" id="wmA" min="10" max="80" value="35"></div>
+      <div class="opt" id="wmSizeGroup" style="display:none"><label>Logo 宽度 <span class="val" id="wmSWVal">15%</span></label><input type="range" id="wmSW" min="5" max="40" value="15"></div>
+      <div class="opt"><label>位置</label>
+        <select id="wmPos"><option value="br" selected>右下角</option><option value="center">居中</option><option value="tile">平铺（仅文字）</option></select>
+      </div>
+      <div class="opt" id="wmColorGroup"><label>颜色</label><input type="color" id="wmColor" value="#ffffff"></div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="wmRun" disabled>开始加水印</button></div>
+  </section>
+
+  <!-- 长图拼接 -->
+  <section class="panel hidden" id="panel-splice">
+    <h2>长图拼接</h2>
+    <div class="sub">多张图片按添加顺序纵向拼成一张长图（聊天记录、截图、产品详情页）。</div>
+    <div class="opts">
+      <div class="opt"><label>统一方式</label>
+        <select id="spMode">
+          <option value="min" selected>缩小到最小宽度（不放大，最清晰）</option>
+          <option value="max">放大到最大宽度（尺寸不一致时可能变糊）</option>
+          <option value="none">不缩放，居中排列</option>
+        </select>
+      </div>
+      <div class="opt"><label>输出格式</label>
+        <select id="spFmt"><option value="image/jpeg" selected>JPG（推荐，快）</option><option value="image/png">PNG（大图较慢）</option></select>
+      </div>
+      <div class="opt"><label>图片间距 <span class="val" id="spGapVal">8</span> px</label><input type="range" id="spGap" min="0" max="60" value="8"></div>
+      <div class="opt"><label>背景颜色</label><input type="color" id="spBg" value="#ffffff"></div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="spRun" disabled>开始拼接</button></div>
+  </section>
+
+  <!-- 证件照 -->
+  <section class="panel hidden" id="panel-idphoto">
+    <h2>证件照</h2>
+    <div class="sub">自动裁切到标准尺寸，支持白/蓝/红底替换，并可生成打印排版图（5 寸相纸）。</div>
+    <div class="opts">
+      <div class="opt"><label>尺寸规格</label>
+        <select id="idSize">
+          <option value="295x413:一寸" selected>一寸 295×413</option>
+          <option value="413x579:二寸">二寸 413×579</option>
+          <option value="260x378:小一寸">小一寸 260×378</option>
+          <option value="413x531:小二寸">小二寸 413×531</option>
+          <option value="390x567:护照">护照 390×567</option>
+          <option value="600x600:美签">美签 600×600</option>
+          <option value="413x531:申根签证">申根签证 413×531</option>
+          <option value="295x413:简历照">简历照 295×413</option>
+        </select>
+      </div>
+      <div class="opt"><label>换底色</label>
+        <select id="idBg"><option value="none" selected>不换</option><option value="#ffffff">白底</option><option value="#438edb">蓝底</option><option value="#d0312d">红底</option></select>
+      </div>
+      <div class="opt" id="idTolGroup" style="display:none"><label>抠图容差 <span class="val" id="idTolVal">50</span></label><input type="range" id="idTol" min="10" max="120" value="50"></div>
+    </div>
+    <div class="opts" style="margin-top:14px">
+      <label class="opt" style="flex-direction:row;align-items:center;gap:8px;cursor:pointer;flex-wrap:nowrap">
+        <input type="checkbox" id="idPrint" style="accent-color:var(--green-bar)">
+        <span style="font-size:13px;color:var(--ink-2)">同时生成打印排版图（5 寸相纸，自动排张数）</span>
+      </label>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="idRun" disabled>开始制作</button></div>
+  </section>
+
+  <!-- 去水印 -->
+  <section class="panel hidden" id="panel-dewatermark">
+    <h2>去水印</h2>
+    <div class="sub">在图片上按住鼠标拖拽，框选水印区域，用模糊或智能填充覆盖。适合角标、小面积文字水印；大面积复杂水印效果有限，请自行判断。</div>
+    <div class="opts">
+      <div class="opt"><label>处理方式</label>
+        <select id="dwMethod"><option value="blur" selected>模糊涂抹</option><option value="fill">智能填充（扩散修补）</option></select>
+      </div>
+      <div class="opt"><label>强度 <span class="val" id="dwStrVal">4</span></label><input type="range" id="dwStr" min="1" max="10" value="4"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="dwStart" disabled>加载第一张图开始</button>
+      <button class="btn" id="dwReset">重置图片</button>
+      <button class="btn btn-primary" id="dwSave" style="display:none">下载处理结果</button>
+    </div>
+    <div id="dwStage" style="display:none;margin-top:14px;max-width:760px;position:relative">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">按住鼠标拖拽框选水印区域，松开即处理；可多次框选。</div>
+      <div style="position:relative;display:block">
+        <canvas id="dwCanvas" style="width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);cursor:crosshair"></canvas>
+        <canvas id="dwOverlay" style="position:absolute;top:0;left:0;width:100%;height:auto;display:block;pointer-events:none"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <div class="results" id="resultsBox" style="display:none">
+    <div class="results-head">
+      <b>处理结果</b>
+      <span id="resultsStat"></span>
+      <button class="btn btn-sm" id="dlAll">全部下载</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <p class="note">
+    <b>隐私说明：</b>所有处理都在你的浏览器里完成（Canvas 本地计算），图片不会上传到任何服务器。
+    关闭页面后本次处理的结果即被清空，你可以随时重新导入图片。<br>
+    手机浏览器（iPhone Safari / 安卓浏览器）直接打开即可使用，无需安装任何 App。
+  </p>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { files: [], results: [], wmLogo: null, busy: false };
+
+/* 处理锁：同一时间只允许一个处理任务，避免两轮处理并发覆盖结果 */
+async function withBusy(fn) {
+  if (state.busy) {
+    toast("正在处理上一批图片，请稍候…");
+    return;
+  }
+  state.busy = true;
+  try {
+    await fn();
+  } catch (e) {
+    toast(String((e && e.message) || e));
+  } finally {
+    state.busy = false;
+  }
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 2400);
+}
+function fmtSize(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1024 / 1024).toFixed(2) + " MB";
+}
+function extOf(mime) {
+  return mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+}
+function stem(name) {
+  return String(name || "image").replace(/\.[^.]+$/, "");
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { resolve({ img, url }); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("无法读取图片：" + file.name)); };
+    img.src = url;
+  });
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+function toBlob(canvas, fmt, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("导出图片失败"))),
+      fmt,
+      fmt === "image/png" ? undefined : quality
+    );
+  });
+}
+
+/* ============ 文件管理 ============ */
+function handleFiles(list) {
+  const imgs = Array.from(list).filter((f) => f.type.startsWith("image/"));
+  if (!imgs.length) { toast("请选择图片文件"); return; }
+  state.files = imgs;
+  $("fileInfo").textContent = "已选择 " + imgs.length + " 张图片：" + imgs.map((f) => f.name).slice(0, 3).join("、") + (imgs.length > 3 ? " 等" : "");
+  ["cmpRun", "rsRun", "cvRun", "wmRun", "spRun", "idRun", "dwStart"].forEach((id) => { $(id).disabled = false; });
+  dw.img = null; dw.file = null; dw.dragging = null;
+  $("dwStage").style.display = "none";
+  $("dwSave").style.display = "none";
+}
+
+/* ============ 结果渲染 ============ */
+function addResult(name, blob, beforeBytes) {
+  const url = URL.createObjectURL(blob);
+  state.results.push({ name, blob, url, before: beforeBytes });
+  renderResults();
+}
+function renderResults() {
+  const box = $("resultsBox");
+  box.style.display = "block";
+  const grid = $("grid");
+  grid.innerHTML = "";
+  let saved = 0;
+  state.results.forEach((r, idx) => {
+    const savedBytes = Math.max(0, (r.before || 0) - r.blob.size);
+    saved += savedBytes;
+    const item = document.createElement("div");
+    item.className = "item";
+    item.innerHTML =
+      "<div class='thumb'><img src='" + r.url + "' alt=''></div>" +
+      "<div class='meta'><span class='name' title='" + r.name + "'>" + r.name + "</span>" +
+      "<span class='sizes'>" + fmtSize(r.before) + " → " + fmtSize(r.blob.size) + "</span></div>" +
+      "<div class='dl'><button class='btn btn-sm' data-idx='" + idx + "'>下载</button></div>";
+    item.querySelector("button").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = r.url;
+      a.download = r.name;
+      a.click();
+    });
+    grid.appendChild(item);
+  });
+  $("resultsStat").textContent = state.results.length + " 个结果 · 共节省 " + fmtSize(saved) + " · 点下方「下载」保存到本地";
+}
+function clearResults() {
+  state.results.forEach((r) => URL.revokeObjectURL(r.url));
+  state.results = [];
+  $("resultsBox").style.display = "none";
+  $("grid").innerHTML = "";
+}
+
+/* 自动滚动到结果区并短暂高亮，避免用户找不到生成的文件 */
+function revealResults() {
+  const box = $("resultsBox");
+  if (!state.results.length) return;
+  box.classList.remove("flash");
+  void box.offsetWidth;
+  box.classList.add("flash");
+  setTimeout(() => box.classList.remove("flash"), 1800);
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ============ 各功能 ============ */
+async function runCompress() {
+  clearResults();
+  const q = Number($("cmpQ").value) / 100;
+  const maxSide = Number($("cmpMax").value);
+  const fmt = $("cmpFmt").value;
+  for (const file of state.files) {
+    try {
+      const { img } = await loadImage(file);
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (maxSide > 0 && Math.max(w, h) > maxSide) {
+        const s = maxSide / Math.max(w, h);
+        w = Math.round(w * s); h = Math.round(h * s);
+      }
+      const c = makeCanvas(w, h);
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      if (fmt === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(img, 0, 0, w, h);
+      const blob = await toBlob(c, fmt, q);
+      addResult(stem(file.name) + "_compressed." + extOf(fmt), blob, file.size);
+    } catch (e) { toast(e.message); }
+  }
+  if (!state.results.length) { toast("未生成结果：请确认已选择图片"); return; }
+  revealResults();
+  toast("压缩完成 · " + state.results.length + " 张结果在下方「处理结果」，点「下载」保存到本地");
+}
+
+async function runResize() {
+  clearResults();
+  const mode = $("rsMode").value;
+  const w = Number($("rsW").value);
+  const h = Number($("rsH").value);
+  const fmt = $("rsFmt").value;
+  const q = 0.9;
+  for (const file of state.files) {
+    try {
+      const { img } = await loadImage(file);
+      let dw = w, dh = h, sw = 0, sh = 0, sx = 0, sy = 0;
+      if (mode === "fit") {
+        dh = Math.round(h0(img) * (w / img.naturalWidth));
+        dh = Math.max(1, dh);
+      } else {
+        // 居中裁切到目标比例，再缩放到 w×h
+        const targetRatio = w / h;
+        const srcRatio = img.naturalWidth / img.naturalHeight;
+        if (srcRatio > targetRatio) {
+          sh = img.naturalHeight;
+          sw = Math.round(sh * targetRatio);
+          sx = Math.round((img.naturalWidth - sw) / 2);
+          sy = 0;
+        } else {
+          sw = img.naturalWidth;
+          sh = Math.round(sw / targetRatio);
+          sx = 0;
+          sy = Math.round((img.naturalHeight - sh) / 2);
+        }
+      }
+      const c = makeCanvas(dw, dh);
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      if (fmt === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, dw, dh); }
+      if (mode === "fit") ctx.drawImage(img, 0, 0, dw, dh);
+      else ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+      const blob = await toBlob(c, fmt, q);
+      addResult(stem(file.name) + "_" + dw + "x" + dh + "." + extOf(fmt), blob, file.size);
+    } catch (e) { toast(e.message); }
+  }
+  if (!state.results.length) { toast("未生成结果：请确认已选择图片"); return; }
+  revealResults();
+  toast("尺寸调整完成 · " + state.results.length + " 张结果在下方「处理结果」，点「下载」保存到本地");
+}
+function h0(img) { return img.naturalHeight; }
+
+async function runConvert() {
+  clearResults();
+  const fmt = $("cvFmt").value;
+  const q = Number($("cvQ").value) / 100;
+  for (const file of state.files) {
+    try {
+      const { img } = await loadImage(file);
+      const c = makeCanvas(img.naturalWidth, img.naturalHeight);
+      const ctx = c.getContext("2d");
+      if (fmt === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); }
+      ctx.drawImage(img, 0, 0);
+      const blob = await toBlob(c, fmt, q);
+      addResult(stem(file.name) + "." + extOf(fmt), blob, file.size);
+    } catch (e) { toast(e.message); }
+  }
+  if (!state.results.length) { toast("未生成结果：请确认已选择图片"); return; }
+  revealResults();
+  toast("转换完成 · " + state.results.length + " 张结果在下方「处理结果」，点「下载」保存到本地");
+}
+
+async function runWatermark() {
+  clearResults();
+  const type = $("wmType").value;
+  const alpha = Number($("wmA").value) / 100;
+  const pos = $("wmPos").value;
+  const color = $("wmColor").value;
+  const text = $("wmText").value.trim();
+  const logoScale = Number($("wmSW").value) / 100;
+  if (type === "text" && !text) { toast("先输入水印文字"); return; }
+  if (type === "logo" && !state.wmLogo) { toast("先上传 Logo 图片"); return; }
+  for (const file of state.files) {
+    try {
+      const { img } = await loadImage(file);
+      const c = makeCanvas(img.naturalWidth, img.naturalHeight);
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      if (type === "text") {
+        const fontSize = Math.max(14, Math.round(c.width * 0.038));
+        ctx.font = "600 " + fontSize + "px -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        ctx.fillStyle = hexWithAlpha(color, alpha);
+        ctx.shadowColor = "rgba(0,0,0,.35)";
+        ctx.shadowBlur = 2;
+        if (pos === "br") {
+          const m = Math.round(fontSize * 0.8);
+          const tw = ctx.measureText(text).width;
+          ctx.fillText(text, c.width - tw - m, c.height - m);
+        } else if (pos === "center") {
+          const tw = ctx.measureText(text).width;
+          ctx.fillText(text, (c.width - tw) / 2, c.height / 2 + fontSize / 3);
+        } else {
+          ctx.save();
+          ctx.translate(c.width / 2, c.height / 2);
+          ctx.rotate(-Math.PI / 6);
+          const tw = ctx.measureText(text).width + fontSize * 4;
+          const stepY = fontSize * 5;
+          const rows = Math.ceil(c.height / stepY) + 2;
+          const cols = Math.ceil(c.width / tw) + 2;
+          for (let r = -rows; r <= rows; r++) {
+            for (let k = -cols; k <= cols; k++) {
+              ctx.fillText(text, k * tw, r * stepY);
+            }
+          }
+          ctx.restore();
+        }
+      } else {
+        const lw = Math.max(10, Math.round(c.width * logoScale));
+        const lh = Math.max(1, Math.round(state.wmLogo.naturalHeight * (lw / state.wmLogo.naturalWidth)));
+        const m = Math.round(Math.min(c.width, c.height) * 0.03);
+        let x, y;
+        if (pos === "center") { x = (c.width - lw) / 2; y = (c.height - lh) / 2; }
+        else { x = c.width - lw - m; y = c.height - lh - m; }
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(state.wmLogo, x, y, lw, lh);
+        ctx.globalAlpha = 1;
+      }
+      const blob = await toBlob(c, "image/png", 1);
+      addResult(stem(file.name) + "_watermark.png", blob, file.size);
+    } catch (e) { toast(e.message); }
+  }
+  if (!state.results.length) { toast("未生成结果：请确认已选择图片"); return; }
+  revealResults();
+  toast("水印添加完成 · " + state.results.length + " 张结果在下方「处理结果」，点「下载」保存到本地");
+}
+function hexWithAlpha(hex, a) {
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+}
+
+async function runSplice() {
+  clearResults();
+  const gap = Number($("spGap").value);
+  const bg = $("spBg").value;
+  const mode = $("spMode").value;
+  const fmt = $("spFmt").value;
+  const items = [];
+  for (const file of state.files) {
+    try {
+      const { img } = await loadImage(file);
+      items.push(img);
+    } catch (e) { toast(e.message); }
+  }
+  if (items.length < 2) { toast("至少需要 2 张图片"); return; }
+
+  const widths = items.map((i) => i.naturalWidth);
+  // 统一方式：min=缩小到最小宽度（不放大，最清晰）；max=放大到最大宽度；none=不缩放居中排列
+  const targetW = mode === "min" ? Math.min(...widths) : Math.max(...widths);
+  const sizes = items.map((img) => {
+    if (mode === "none") return { w: img.naturalWidth, h: img.naturalHeight };
+    return { w: targetW, h: Math.max(1, Math.round(img.naturalHeight * (targetW / img.naturalWidth))) };
+  });
+  const canvasW = Math.max(...sizes.map((x) => x.w));
+  const rawH = sizes.reduce((a, x) => a + x.h, 0) + gap * (items.length - 1);
+
+  // 超大画布保护：过大时整体等比缩小，避免变糊、黑图或卡死
+  const MAX_W = 16384, MAX_H = 16384, MAX_AREA = 268435456;
+  let s = 1;
+  s = Math.min(s, MAX_W / canvasW);
+  s = Math.min(s, MAX_H / rawH);
+  s = Math.min(s, Math.sqrt(MAX_AREA / (canvasW * rawH)));
+  const finalW = Math.max(1, Math.round(canvasW * s));
+  const finalH = Math.max(1, Math.round(rawH * s));
+  const g = Math.round(gap * s);
+
+  const c = makeCanvas(finalW, finalH);
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, finalW, finalH);
+  let y = 0;
+  items.forEach((img, i) => {
+    const w = Math.max(1, Math.round(sizes[i].w * s));
+    const h = Math.max(1, Math.round(sizes[i].h * s));
+    ctx.drawImage(img, Math.round((finalW - w) / 2), y, w, h);
+    y += h + (i < items.length - 1 ? g : 0);
+  });
+  const blob = await toBlob(c, fmt, 0.9);
+  addResult("拼接长图_" + finalW + "x" + finalH + "." + extOf(fmt), blob, state.files.reduce((a, f) => a + f.size, 0));
+  if (!state.results.length) { toast("未生成结果：请确认已选择图片"); return; }
+  revealResults();
+  const msg = s < 1
+    ? "拼接完成 · 图片较多，已自动缩放到 " + finalW + "×" + finalH + " 保证质量，点「下载」保存"
+    : "拼接完成 · " + finalW + "×" + finalH + " · 点「下载」保存";
+  toast(msg);
+}
+
+/* ============ 证件照 ============ */
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+function cropFit(img, tw, th) {
+  const target = tw / th, src = img.naturalWidth / img.naturalHeight;
+  let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+  if (src > target) { sw = Math.round(sh * target); sx = Math.round((img.naturalWidth - sw) / 2); }
+  else { sh = Math.round(sw / target); sy = Math.round((img.naturalHeight - sh) / 2); }
+  const c = makeCanvas(tw, th);
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+  return c;
+}
+
+function floodFillBg(canvas, targetHex, tolerance) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const corners = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+  let rr = 0, gg = 0, bb = 0;
+  for (const [x, y] of corners) { const i = (y * w + x) * 4; rr += d[i]; gg += d[i + 1]; bb += d[i + 2]; }
+  rr /= 4; gg /= 4; bb /= 4;
+  const [tr, tg, tb] = hexToRgb(targetHex);
+  const tol2 = tolerance * tolerance * 3;
+  const visited = new Uint8Array(w * h);
+  const stack = [];
+  for (const [x, y] of corners) { const k = y * w + x; if (!visited[k]) { visited[k] = 1; stack.push(k); } }
+  while (stack.length) {
+    const k = stack.pop();
+    const i = k * 4;
+    const dr = d[i] - rr, dg = d[i + 1] - gg, db = d[i + 2] - bb;
+    if (dr * dr + dg * dg + db * db > tol2) continue;
+    d[i] = tr; d[i + 1] = tg; d[i + 2] = tb;
+    const x = k % w, y = (k - x) / w;
+    if (x > 0 && !visited[k - 1]) { visited[k - 1] = 1; stack.push(k - 1); }
+    if (x < w - 1 && !visited[k + 1]) { visited[k + 1] = 1; stack.push(k + 1); }
+    if (y > 0 && !visited[k - w]) { visited[k - w] = 1; stack.push(k - w); }
+    if (y < h - 1 && !visited[k + w]) { visited[k + w] = 1; stack.push(k + w); }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function buildPrintLayout(photos) {
+  const paperW = 1051, paperH = 1500, margin = 24, gap = 12;
+  const pw = photos[0].width, ph = photos[0].height;
+  const cols = Math.max(1, Math.floor((paperW - 2 * margin + gap) / (pw + gap)));
+  const rows = Math.max(1, Math.floor((paperH - 2 * margin + gap) / (ph + gap)));
+  const n = Math.min(photos.length, cols * rows);
+  const c = makeCanvas(paperW, paperH);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, paperW, paperH);
+  const totalW = cols * pw + (cols - 1) * gap;
+  const startX = Math.round((paperW - totalW) / 2);
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols), col = i % cols;
+    ctx.drawImage(photos[i], startX + col * (pw + gap), margin + r * (ph + gap));
+  }
+  return c;
+}
+
+async function runIdPhoto() {
+  clearResults();
+  const parts = $("idSize").value.split(":");
+  const label = parts[1];
+  const [tw, th] = parts[0].split("x").map(Number);
+  const bg = $("idBg").value;
+  const tol = Number($("idTol").value);
+  const withPrint = $("idPrint").checked;
+  const photos = [];
+  for (const file of state.files) {
+    try {
+      const { img } = await loadImage(file);
+      const c = cropFit(img, tw, th);
+      if (bg !== "none") floodFillBg(c, bg, tol);
+      photos.push(c);
+      const blob = await toBlob(c, "image/jpeg", 0.92);
+      addResult(stem(file.name) + "_" + label + "_" + tw + "x" + th + ".jpg", blob, file.size);
+    } catch (e) { toast(e.message); }
+  }
+  if (withPrint && photos.length) {
+    const layout = buildPrintLayout(photos);
+    const blob = await toBlob(layout, "image/jpeg", 0.92);
+    addResult("证件照排版_5寸_" + tw + "x" + th + ".jpg", blob, state.files.reduce((a, f) => a + f.size, 0));
+  }
+  if (!state.results.length) { toast("未生成结果：请确认已选择图片"); return; }
+  revealResults();
+  toast("证件照制作完成 · " + state.results.length + " 张结果在下方「处理结果」，点「下载」保存到本地");
+}
+
+/* ============ 去水印 ============ */
+const dw = { img: null, file: null, dragging: null };
+
+async function dwLoad() {
+  if (!state.files.length) { toast("先选择一张图片"); return; }
+  const file = state.files[0];
+  const { img } = await loadImage(file);
+  dw.img = img; dw.file = file;
+  const c = $("dwCanvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext("2d").drawImage(img, 0, 0);
+  const o = $("dwOverlay");
+  o.width = c.width; o.height = c.height;
+  o.getContext("2d").clearRect(0, 0, o.width, o.height);
+  $("dwStage").style.display = "block";
+  $("dwSave").style.display = "inline-block";
+  toast("已加载：" + file.name + "，拖拽框选水印区域");
+}
+
+function dwRect(e) {
+  const c = $("dwCanvas");
+  const rect = c.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (c.width / rect.width);
+  const y = (e.clientY - rect.top) * (c.height / rect.height);
+  return { x: Math.max(0, Math.min(c.width, x)), y: Math.max(0, Math.min(c.height, y)) };
+}
+
+function dwDrawSel(sel) {
+  const o = $("dwOverlay");
+  const ctx = o.getContext("2d");
+  ctx.clearRect(0, 0, o.width, o.height);
+  if (!sel) return;
+  ctx.strokeStyle = "rgba(22,56,43,.9)";
+  ctx.lineWidth = Math.max(2, o.width / 400);
+  ctx.setLineDash([8, 5]);
+  ctx.strokeRect(sel.x, sel.y, sel.w, sel.h);
+  ctx.fillStyle = "rgba(46,125,91,.12)";
+  ctx.fillRect(sel.x, sel.y, sel.w, sel.h);
+}
+
+function applyBlurToRect(canvas, sel, strength) {
+  const ctx = canvas.getContext("2d");
+  const pad = Math.max(10, Math.round(Math.min(sel.w, sel.h) * 0.4));
+  const sx = Math.max(0, Math.round(sel.x - pad)), sy = Math.max(0, Math.round(sel.y - pad));
+  const sw = Math.min(canvas.width, Math.round(sel.x + sel.w + pad)) - sx;
+  const sh = Math.min(canvas.height, Math.round(sel.y + sel.h + pad)) - sy;
+  if (sw < 2 || sh < 2) return;
+  const tmp = makeCanvas(sw, sh);
+  tmp.getContext("2d").drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+  ctx.save();
+  ctx.filter = "blur(" + Math.max(4, strength * 4) + "px)";
+  ctx.drawImage(tmp, sx, sy, sw, sh);
+  ctx.restore();
+}
+
+function applyFillToRect(canvas, sel, strength) {
+  const ctx = canvas.getContext("2d");
+  const x = Math.max(0, Math.round(sel.x)), y = Math.max(0, Math.round(sel.y));
+  const w = Math.min(canvas.width - x, Math.round(sel.w)), h = Math.min(canvas.height - y, Math.round(sel.h));
+  if (w < 2 || h < 2) return;
+  const data = ctx.getImageData(x, y, w, h);
+  const d = data.data;
+  const buf = new Float32Array(w * h * 3);
+  const mask = new Uint8Array(w * h);
+  // 全部像素先保留原色，只有边缘一圈作为扩散源；未扩散到的区域保持原样
+  for (let k = 0; k < w * h; k++) {
+    const i = k * 4;
+    buf[k * 3] = d[i]; buf[k * 3 + 1] = d[i + 1]; buf[k * 3 + 2] = d[i + 2];
+  }
+  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+    if (xx === 0 || yy === 0 || xx === w - 1 || yy === h - 1) mask[yy * w + xx] = 1;
+  }
+  const iters = Math.min(80, 10 + strength * 6);
+  for (let it = 0; it < iters; it++) {
+    // 原位扩散：同一轮即可从边缘把颜色铺满（值就地更新）
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      const k = yy * w + xx;
+      if (mask[k]) continue;
+      let r = 0, g = 0, b = 0, n = 0;
+      if (xx > 0 && mask[k - 1]) { r += buf[(k - 1) * 3]; g += buf[(k - 1) * 3 + 1]; b += buf[(k - 1) * 3 + 2]; n++; }
+      if (xx < w - 1 && mask[k + 1]) { r += buf[(k + 1) * 3]; g += buf[(k + 1) * 3 + 1]; b += buf[(k + 1) * 3 + 2]; n++; }
+      if (yy > 0 && mask[k - w]) { r += buf[(k - w) * 3]; g += buf[(k - w) * 3 + 1]; b += buf[(k - w) * 3 + 2]; n++; }
+      if (yy < h - 1 && mask[k + w]) { r += buf[(k + w) * 3]; g += buf[(k + w) * 3 + 1]; b += buf[(k + w) * 3 + 2]; n++; }
+      if (n) { buf[k * 3] = r / n; buf[k * 3 + 1] = g / n; buf[k * 3 + 2] = b / n; mask[k] = 1; }
+    }
+  }
+  for (let k = 0; k < w * h; k++) {
+    const i = k * 4;
+    d[i] = buf[k * 3]; d[i + 1] = buf[k * 3 + 1]; d[i + 2] = buf[k * 3 + 2];
+  }
+  ctx.putImageData(data, x, y);
+}
+
+async function dwSaveResult() {
+  if (!dw.file) return;
+  const c = $("dwCanvas");
+  const blob = await toBlob(c, "image/png", 1);
+  addResult(stem(dw.file.name) + "_dewatermark.png", blob, dw.file.size);
+  revealResults();
+  toast("已生成结果，在下方「处理结果」点「下载」保存到本地");
+}
+
+/* ============ 事件绑定 ============ */
+function bind() {
+  const drop = $("drop");
+  drop.addEventListener("click", () => $("fileInput").click());
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    if (e.dataTransfer.files && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+  $("fileInput").addEventListener("change", (e) => { if (e.target.files.length) handleFiles(e.target.files); e.target.value = ""; });
+
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+      t.classList.add("active");
+      ["compress", "resize", "convert", "watermark", "splice", "idphoto", "dewatermark"].forEach((name) => {
+        $("panel-" + name).classList.toggle("hidden", name !== t.dataset.tab);
+      });
+      // 处理完滚动到结果区之后，切 Tab 时自动回到面板区域，避免用户看不到切换后的面板
+      if (window.scrollY > 80) {
+        document.getElementById("tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+
+  // 滑块数值
+  $("cmpQ").addEventListener("input", () => { $("cmpQVal").textContent = $("cmpQ").value + "%"; });
+  $("rsW").addEventListener("input", () => { $("rsWVal").textContent = $("rsW").value; });
+  $("rsH").addEventListener("input", () => { $("rsHVal").textContent = $("rsH").value; });
+  $("cvQ").addEventListener("input", () => { $("cvQVal").textContent = $("cvQ").value + "%"; });
+  $("wmA").addEventListener("input", () => { $("wmAVal").textContent = $("wmA").value + "%"; });
+  $("spGap").addEventListener("input", () => { $("spGapVal").textContent = $("spGap").value; });
+  $("rsMode").addEventListener("change", () => {
+    $("rsHGroup").style.display = $("rsMode").value === "fixed" ? "flex" : "none";
+  });
+
+  $("cmpRun").addEventListener("click", () => withBusy(runCompress));
+  $("rsRun").addEventListener("click", () => withBusy(runResize));
+  $("cvRun").addEventListener("click", () => withBusy(runConvert));
+  $("wmRun").addEventListener("click", () => withBusy(runWatermark));
+  $("spRun").addEventListener("click", () => withBusy(runSplice));
+  $("idRun").addEventListener("click", () => withBusy(runIdPhoto));
+  $("dwStart").addEventListener("click", dwLoad);
+  $("dwReset").addEventListener("click", dwLoad);
+  $("dwSave").addEventListener("click", dwSaveResult);
+  $("idBg").addEventListener("change", () => {
+    $("idTolGroup").style.display = $("idBg").value === "none" ? "none" : "flex";
+  });
+  $("idTol").addEventListener("input", () => { $("idTolVal").textContent = $("idTol").value; });
+  $("dwStr").addEventListener("input", () => { $("dwStrVal").textContent = $("dwStr").value; });
+  $("wmType").addEventListener("change", () => {
+    const isLogo = $("wmType").value === "logo";
+    $("wmTextGroup").style.display = isLogo ? "none" : "flex";
+    $("wmLogoGroup").style.display = isLogo ? "flex" : "none";
+    $("wmSizeGroup").style.display = isLogo ? "flex" : "none";
+    $("wmColorGroup").style.display = isLogo ? "none" : "flex";
+  });
+  $("wmSW").addEventListener("input", () => { $("wmSWVal").textContent = $("wmSW").value + "%"; });
+  $("wmLogo").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const { img } = await loadImage(f);
+    state.wmLogo = img;
+    $("wmLogoName").textContent = f.name;
+    toast("Logo 已加载：" + f.name);
+  });
+
+  // 去水印画布交互
+  const dwc = $("dwCanvas");
+  dwc.addEventListener("pointerdown", (e) => {
+    if (!dw.img) return;
+    if (dwc.setPointerCapture) dwc.setPointerCapture(e.pointerId);
+    const p = dwRect(e);
+    dw.dragging = { x0: p.x, y0: p.y };
+  });
+  dwc.addEventListener("pointermove", (e) => {
+    if (!dw.dragging) return;
+    const p = dwRect(e);
+    dwDrawSel({
+      x: Math.min(dw.dragging.x0, p.x),
+      y: Math.min(dw.dragging.y0, p.y),
+      w: Math.abs(p.x - dw.dragging.x0),
+      h: Math.abs(p.y - dw.dragging.y0),
+    });
+  });
+  dwc.addEventListener("pointerup", (e) => {
+    if (!dw.dragging) return;
+    const p = dwRect(e);
+    const sel = {
+      x: Math.min(dw.dragging.x0, p.x),
+      y: Math.min(dw.dragging.y0, p.y),
+      w: Math.abs(p.x - dw.dragging.x0),
+      h: Math.abs(p.y - dw.dragging.y0),
+    };
+    dw.dragging = null;
+    dwDrawSel(null);
+    if (sel.w < 8 || sel.h < 8) { toast("框选区域太小，重新画一下"); return; }
+    const method = $("dwMethod").value;
+    const strength = Number($("dwStr").value);
+    if (method === "blur") applyBlurToRect($("dwCanvas"), sel, strength);
+    else applyFillToRect($("dwCanvas"), sel, strength);
+    toast(method === "blur" ? "已模糊处理" : "已填充处理");
+  });
+  dwc.addEventListener("pointercancel", () => { dw.dragging = null; dwDrawSel(null); });
+
+  $("cmpClear").addEventListener("click", () => {
+    clearResults();
+    state.files = [];
+    $("fileInfo").textContent = "";
+    ["cmpRun", "rsRun", "cvRun", "wmRun", "spRun", "idRun", "dwStart"].forEach((id) => { $(id).disabled = true; });
+    dw.img = null; dw.file = null; dw.dragging = null;
+    $("dwStage").style.display = "none";
+    $("dwSave").style.display = "none";
+    toast("已清空");
+  });
+
+  $("dlAll").addEventListener("click", () => {
+    if (!state.results.length) return;
+    let i = 0;
+    const next = () => {
+      if (i >= state.results.length) return;
+      const r = state.results[i++];
+      const a = document.createElement("a");
+      a.href = r.url;
+      a.download = r.name;
+      a.click();
+      setTimeout(next, 300);
+    };
+    next();
+    toast("开始逐张下载（浏览器可能提示允许多文件下载）");
+  });
+}
+
+bind();
+
+// PWA：可安装 + 离线缓存（https 或 localhost 下生效）
+(function () {
+  // 纯网页形态，不做"安装"入口；iPhone / Android 直接用浏览器打开即可
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

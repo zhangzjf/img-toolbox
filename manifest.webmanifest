@@ -1,0 +1,16 @@
+{
+  "name": "图片工具箱",
+  "short_name": "图片工具箱",
+  "description": "压缩 / 尺寸 / 格式 / 水印 / 拼接 / 证件照 / 去水印，全部本地处理，图片不上传",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f4",
+  "theme_color": "#16382b",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
